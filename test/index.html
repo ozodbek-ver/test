@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tayyorlov Testlari — v2</title>
+  <style>
+    :root{
+      --bg:#0e111b; --card:#131933; --muted:#9fb0c9; --fg:#e8edf6; --acc:#7aa2ff; --good:#24d07d; --bad:#ff5d66; --warn:#ffd166;
+      --outline:#2c3864; --chip:#212a4c; --chipBorder:#33406b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--fg);
+      background:
+        radial-gradient(1100px 600px at -10% -20%,#1a214a,transparent),
+        radial-gradient(900px 500px at 120% -10%,#1b2a5a,transparent),
+        radial-gradient(900px 500px at 50% 120%,#131938,transparent),
+        var(--bg);
+    }
+    .container{max-width:1100px;margin:0 auto;padding:22px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,var(--acc),#9b7bff);box-shadow:0 14px 40px #7aa2ff40}
+    h1{font-size:20px;line-height:1.1;margin:0}
+    .muted{color:var(--muted)}
+
+    .card{background:linear-gradient(180deg,#161d3e,#101633);border:1px solid var(--outline);border-radius:18px;padding:18px;box-shadow:0 10px 30px #00000040}
+    .row{display:grid;gap:16px}
+    @media(min-width:900px){.row{grid-template-columns:1.15fr 2fr}}
+
+    .btn{background:var(--acc);color:white;border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px #7aa2ff55;transition:transform .08s ease,opacity .2s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+    .btn.ghost{background:#202853;color:#cfe0ff;border:1px solid var(--outline);box-shadow:none}
+    .btn.warn{background:var(--warn);color:#1a1a1a}
+    .btn.good{background:var(--good)}
+    .btn.bad{background:var(--bad)}
+
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid var(--outline);background:#202853;color:#cfe0ff;font-size:13px}
+    .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+    /* Inputs */
+    .auth{display:flex;flex-direction:column;gap:12px}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field input, .field select{background:#0f1533;color:var(--fg);border:1px solid var(--outline);border-radius:12px;padding:12px}
+    .two{display:grid;gap:10px}
+    @media(min-width:600px){.two{grid-template-columns:1fr 1fr}}
+
+    /* Subjects */
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .subject{padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--outline);border-radius:16px;background:linear-gradient(180deg,#1b234a,#121a3a);cursor:pointer;transition:transform .08s ease,box-shadow .2s,opacity .2s}
+    .subject:hover{transform:translateY(-2px);box-shadow:0 14px 30px #00000040}
+    .subject .title{font-weight:800}
+    .subject .tag{font-size:12px;color:#cbd5ff;background:#27315a;align-self:flex-start;padding:4px 8px;border-radius:999px;border:1px solid var(--chipBorder)}
+    .subject.locked{opacity:.55;cursor:not-allowed;position:relative}
+    .subject.locked::after{content:"🔒 Qayta urinish taqiqlangan";position:absolute;right:10px;bottom:10px;font-size:12px;color:#ffdede}
+
+    /* Quiz */
+    .quiz{display:flex;flex-direction:column;gap:14px}
+    .progress{height:10px;background:#1b2346;border-radius:999px;overflow:hidden;border:1px solid var(--outline)}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,#7aa2ff,#9b7bff)}
+    .q{font-weight:800}
+    .options{display:grid;gap:10px}
+    .opt{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--outline);background:#0f1533;border-radius:12px;cursor:pointer}
+    .opt input{margin-top:2px}
+    .quiz-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+    /* Result */
+    .result{display:grid;gap:16px;text-align:center}
+    .badge{font-size:60px}
+    .score{font-size:18px}
+    #reviewList{ text-align:left; display:grid; gap:10px; margin-top:6px}
+    .review-item{border:1px solid var(--outline); border-radius:14px; padding:12px; background:#0f1533}
+    .review-item.correct{border-color:#1f8f57}
+    .review-item.wrong{border-color:#b23a3a}
+    .ans{display:flex;flex-wrap:wrap;gap:8px; margin-top:8px}
+    .chip{padding:4px 8px; border-radius:999px; border:1px solid var(--chipBorder); background:var(--chip); font-size:12px}
+    .chip.good{border-color:#1f8f57}
+    .chip.bad{border-color:#b23a3a}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">🎓</div>
+        <div>
+          <h1>Tayyorlov Testlari</h1>
+          <div class="muted">O'qishga kirish uchun interaktiv test platforma</div>
+        </div>
+      </div>
+      <div class="topbar">
+        <span id="accountInfo" class="pill" title="Hisob ma'lumotlari">👤 Mehmon</span>
+        <button id="logoutBtn" class="btn ghost" style="display:none">Chiqish</button>
+      </div>
+    </header>
+
+    <div class="row">
+      <section class="card" id="authCard">
+        <h2>Kirish / Ro'yxatdan o'tish</h2>
+        <p class="muted" style="margin-top:6px">Hisob 30 kunlik (oylik) amal qiladi. Ma'lumotlar brauzeringizda xavfsiz saqlanadi.</p>
+        <div class="auth">
+          <div class="field">
+            <label>Ism</label>
+            <input id="name" type="text" placeholder="Ism familiya"/>
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input id="email" type="email" placeholder="you1@example.com"/>
+          </div>
+          <div class="two">
+            <button class="btn" id="loginBtn">Kirish</button>
+            <button class="btn ghost" id="registerBtn">Ro'yxatdan o'tish (30 kun)</button>
+          </div>
+          <div class="muted" id="authMsg"></div>
+        </div>
+      </section>
+
+      <section class="card" id="subjectsCard" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <h2>Fan tanlang</h2>
+          <div class="pill">Savollar soni:
+            <select id="qCount" style="margin-left:6px;background:transparent;border:none;color:#cbd5ff">
+              <option value="10">10</option>
+              <option value="15">15</option>
+              <option value="20" selected>20</option>
+              <option value="25">25</option>
+            </select>
+          </div>
+          <div class="pill">O'tish foizi:
+            <select id="passPct" style="margin-left:6px;background:transparent;border:none;color:#cbd5ff">
+              <option value="50">50%</option>
+              <option value="60" selected>60%</option>
+              <option value="70">70%</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid" id="subjectGrid">
+          <div class="subject" data-subj="ona-tili">
+            <div class="title">Ona tili</div>
+            <div class="muted">Imlo, sinonim, gap tuzilishi</div>
+            <span class="tag">UZB</span>
+          </div>
+          <div class="subject" data-subj="matematika">
+            <div class="title">Matematika</div>
+            <div class="muted">Hisob-kitob, algebra, mantiq</div>
+            <span class="tag">MATH</span>
+          </div>
+          <div class="subject" data-subj="ingliz-tili">
+            <div class="title">Ingliz tili</div>
+            <div class="muted">Grammar, vocabulary</div>
+            <span class="tag">EN</span>
+          </div>
+          <div class="subject" data-subj="it">
+            <div class="title">IT (Kompyuter savodxonligi)</div>
+            <div class="muted">Dasturlash asoslari, internet</div>
+            <span class="tag">IT</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" id="quizCard" style="display:none;margin-top:16px">
+      <div class="quiz">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div class="pill" id="quizMeta">Fan: —</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="pill" id="timer">⏱ 00:00</span>
+            <span class="pill" id="countPill">0/0</span>
+          </div>
+        </div>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+        <div id="qWrap"></div>
+        <div class="quiz-footer">
+          <button class="btn ghost" id="backToSubjects">⬅ Fanlar</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost" id="prevBtn">Oldingi</button>
+            <button class="btn" id="nextBtn">Keyingi</button>
+            <button class="btn warn" id="finishBtn">Yakunlash</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="resultCard" style="display:none;margin-top:16px">
+      <div class="result">
+        <div class="badge" id="passIcon">✅</div>
+        <div class="score" id="scoreText">0 / 0 (0%)</div>
+        <div id="summary" class="muted">Natija tafsilotlari.</div>
+        <div id="reviewList"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn ghost" id="chooseSubjBtn">Boshqa fan tanlash</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ======= UTIL =======
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+    const fmtTime = s => { const m = Math.floor(s/60).toString().padStart(2,'0'); const ss = (s%60).toString().padStart(2,'0'); return `${m}:${ss}`; }
+    const shuffle = (arr) => { const a = [...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a }
+
+    // ======= AUTH (localStorage, 30 days) =======
+    const LS_KEY = 'prep_auth_v2';
+    const saveAuth = (obj) => localStorage.setItem(LS_KEY, JSON.stringify(obj));
+    const getAuth = () => { try{ return JSON.parse(localStorage.getItem(LS_KEY)||'null')}catch{return null} }
+    const EMAIL_RULE = /^(?=[^@\n]*@)(?=.*\d).+$/; // ichida @ va kamida 1 ta raqam bo'lsin
+    const now = () => Date.now();
+
+    function updateAccountUI(){
+      const acc = getAuth();
+      const info = $('#accountInfo');
+      const logout = $('#logoutBtn');
+      if(!acc){ info.textContent = '👤 Mehmon'; logout.style.display='none'; return }
+      const left = Math.max(0, acc.expires - now());
+      const days = Math.ceil(left/ (24*3600*1000));
+      info.textContent = `👤 ${acc.name} · ${acc.email} · ${days} kun qolgan`;
+      logout.style.display = 'inline-flex';
+    }
+
+    function requireAuth(){
+      const acc = getAuth();
+      const msg = $('#authMsg');
+      if(!acc){
+        msg.textContent = 'Avval ro\'yxatdan o\'ting yoki kiring.';
+        $('#authCard').style.display='block';
+        $('#subjectsCard').style.display='none';
+        $('#quizCard').style.display='none';
+        $('#resultCard').style.display='none';
+        return false;
+      }
+      if(acc.expires < now()){
+        msg.textContent = 'Hisob muddati tugagan. Iltimos, qayta ro\'yxatdan o\'ting.';
+        localStorage.removeItem(LS_KEY);
+        updateAccountUI();
+        return false;
+      }
+      $('#authCard').style.display='none';
+      $('#subjectsCard').style.display='block';
+      markSubjectLocks();
+      return true;
+    }
+
+    function markSubjectLocks(){
+      const acc = getAuth() || {attempts:{}};
+      $$('#subjectGrid .subject').forEach(el=>{
+        const s = el.dataset.subj;
+        if(acc.attempts && acc.attempts[s]){
+          el.classList.add('locked');
+        } else { el.classList.remove('locked'); }
+      })
+    }
+
+    $('#loginBtn').addEventListener('click', ()=>{
+      const email = $('#email').value.trim().toLowerCase();
+      const name = $('#name').value.trim();
+      const msg = $('#authMsg');
+      if(!name){ msg.textContent = 'Ism kiriting.'; return }
+      if(!EMAIL_RULE.test(email)){ msg.textContent = 'Email noto\'g\'ri: ichida @ va raqam bo\'lishi shart (masalan: you1@example.com).'; return }
+      const acc = getAuth();
+      if(acc && acc.email === email && acc.expires > now()){
+        msg.textContent = 'Kirish muvaffaqiyatli.';
+        requireAuth();
+        updateAccountUI();
+      } else {
+        msg.textContent = 'Bu email uchun faol hisob topilmadi. Ro\'yxatdan o\'ting.';
+      }
+    })
+    $('#registerBtn').addEventListener('click', ()=>{
+      const email = $('#email').value.trim().toLowerCase();
+      const name = $('#name').value.trim();
+      const msg = $('#authMsg');
+      if(!name){ msg.textContent = 'Ism kiriting.'; return }
+      if(!EMAIL_RULE.test(email)){ msg.textContent = 'Email noto\'g\'ri: ichida @ va raqam bo\'lishi kerak.'; return }
+      const expires = now() + 30*24*3600*1000; // 30 days
+      saveAuth({name, email, created: now(), expires, attempts:{} });
+      msg.textContent = 'Hisob yaratildi. Endi kirishingiz mumkin!';
+      requireAuth();
+      updateAccountUI();
+    })
+    $('#logoutBtn').addEventListener('click', ()=>{
+      localStorage.removeItem(LS_KEY);
+      updateAccountUI();
+      requireAuth();
+    })
+
+    // ======= QUESTION BANK =======
+    // (O‘sha avvalgi savollar banki)
+    const BANK = {
+      'ona-tili': [
+        {q:"'Kitobxon' so'zining ma'nosi qaysi?", options:["Kitob yozuvchi","Kitob o'quvchi","Kitob sotuvchi","Kitob yig'uvchi"], answerIndex:1},
+        {q:"'Bahor' so'zining sinonimi qaysi?", options:["Kuz","Yoz","Gul fasli","Qish"], answerIndex:2},
+        {q:"'Qalam' so'zining ko'pligi", options:["Qalamlar","Qalamlarlar","Qalamlari","Qalamlari"], answerIndex:0},
+        {q:"Qaysi gap to'g'ri tinish belgilar bilan yozilgan?", options:["Bugun havo issiq, lekin shamol yo'q.","Bugun havo issiq; lekin shamol yo'q","Bugun havo issiq lekin, shamol yo'q","Bugun havo issiq lekin shamol yo'q"], answerIndex:0},
+        {q:"'She'riyat' qaysi so'z turkumiga kiradi?", options:["Ot","Sifat","Fe'l","Ravish"], answerIndex:0},
+        {q:"Imlo: to'g'ri yozilganini toping.", options:["maktap","maktab","maktob","maktub"], answerIndex:1},
+        {q:"Fe'l zamonini toping: 'Boryapman'", options:["Hozirgi davom","O'tgan davom","Kelayotgan","Buyruq"], answerIndex:0},
+        {q:"'Go'zal' so'ziga qarama-qarshi ma'no?", options:["Chiroyli","Xunuk","Yaxshi","Katta"], answerIndex:1},
+        {q:"Qo'shma gapni ko'rsating.", options:["Men keldim.","U o'qiydi va yozadi.","Bahor keldi, quvonch ziyoda.","Maktab katta."], answerIndex:2},
+        {q:"'O'quvchi' so'zidan yasama so'zni toping.", options:["O'qish","O'qituvchi","O'qidi","O'qituvchi-lik"], answerIndex:1},
+        {q:"To'g'ri yozilgan juftlikni toping.", options:["ma'lumot – malumot","muammo – muammo","loyxa – loyiha","o'quvchi – oquvchi"], answerIndex:2},
+        {q:"'Shirin' so'zining darajasi qaysi?", options:["Oddiy","Qiyosiy","Orttirma","Kamtituvchi"], answerIndex:0},
+        {q:"'Men boraman' gapida shaxs va son?", options:["3-shaxs birlik","1-shaxs birlik","1-shaxs ko'plik","2-shaxs birlik"], answerIndex:1},
+        {q:"So'z turkumi bo'yicha ortiqchasini toping.", options:["tez","jim","yashil","sekin"], answerIndex:2},
+        {q:"Qaysi biri undalma?", options:["Aziz do'stlar, marhamat!","U bugun keldi.","Men boraman.","Sen yaxshi o'qi."], answerIndex:0},
+        {q:"'O'qituvchi' so'zidagi qo'shimcha turi?", options:["So'z yasovchi","Shaxs-son","Kelishik","Ko'plik"], answerIndex:0},
+        {q:"To'g'ri qo'shtirnoq ishlatilganini toping.", options:["U 'do'st' dedi.","U \"do'st\" dedi.","U do'st dedi.","U do\"st dedi."], answerIndex:1},
+        {q:"'Bozor' so'zining ko'plik shakli?", options:["Bozorlari","Bozorlar","Bozori","Bozorga"], answerIndex:1},
+        {q:"'Yozuvchi' so'zining ma'nosi?", options:["Yozadigan kishi","O'qiydigan kishi","Chizadigan kishi","Gapiradigan kishi"], answerIndex:0},
+        {q:"To'g'ri imlo: ... mas'ul", options:["mas'ul","masul","mas'ool","ma'sul"], answerIndex:0}
+      ],
+      'matematika': [
+        {q:"12 × 8 = ?", options:["96","84","108","88"], answerIndex:0},
+        {q:"(20 - 5) × 3 = ?", options:["45","60","30","15"], answerIndex:0},
+        {q:"64 ÷ 8 = ?", options:["6","7","8","9"], answerIndex:2},
+        {q:"Kvadratning perimetri: a=5. P = ?", options:["10","20","25","30"], answerIndex:1},
+        {q:"2x + 6 = 18. x = ?", options:["5","6","4","3"], answerIndex:0},
+        {q:"(3)^2 + (4)^2 = ?", options:["12","25","7","5"], answerIndex:1},
+        {q:"15% ning 200 dan qiymati?", options:["25","30","35","20"], answerIndex:1},
+        {q:"1/3 + 1/6 = ?", options:["1/2","2/3","1/6","5/6"], answerIndex:0},
+        {q:"9! / 8! = ?", options:["8","9","72","1"], answerIndex:1},
+        {q:"Geometriyada π taxminan?", options:["2.14","3.14","3.41","3.4"], answerIndex:1},
+        {q:"√81 = ?", options:["7","8","9","10"], answerIndex:2},
+        {q:"(a+b)^2 formulasi?", options:["a^2+b^2","a^2+2ab+b^2","2ab","a^2-2ab+b^2"], answerIndex:1},
+        {q:"Log2(32) = ?", options:["3","4","5","6"], answerIndex:2},
+        {q:"Arifmetik o'rtacha: (2,4,6,8)", options:["4","5","6","7"], answerIndex:1},
+        {q:"10^3 = ?", options:["100","1000","10","300"], answerIndex:1},
+        {q:"Tanlash: 5 dan 2 (C(5,2))", options:["10","20","5","15"], answerIndex:0},
+        {q:"Tezlik=Masofa/Vaqt. Masofa 150km, vaqt 3soat. Tezlik?", options:["45","50","55","60"], answerIndex:1},
+        {q:"4x - 8 = 0. x = ?", options:["1","2","4","8"], answerIndex:1},
+        {q:"(−3)^2 = ?", options:["−9","9","6","3"], answerIndex:1},
+        {q:"1/2 × 3/4 = ?", options:["3/6","3/8","1/6","1/8"], answerIndex:1}
+      ],
+      'ingliz-tili': [
+        {q:"Choose the correct form: He ___ to school every day.", options:["go","goes","going","gone"], answerIndex:1},
+        {q:"Synonym of 'happy' is ___", options:["sad","angry","joyful","tired"], answerIndex:2},
+        {q:"Past form of 'write' is ___", options:["writed","wrote","written","write"], answerIndex:1},
+        {q:"Fill in: I am good ___ math.", options:["at","in","on","to"], answerIndex:0},
+        {q:"Plural of 'child' is ___", options:["childs","childes","children","childrens"], answerIndex:2},
+        {q:"'Quickly' is a/an ___", options:["adjective","adverb","noun","verb"], answerIndex:1},
+        {q:"Opposite of 'cheap' is ___", options:["small","slow","expensive","free"], answerIndex:2},
+        {q:"Choose: There ___ some water in the glass.", options:["are","is","were","be"], answerIndex:1},
+        {q:"Correct question tag: It's cold, ___?", options:["isn't it","doesn't it","won't it","aren't it"], answerIndex:0},
+        {q:"Article: She is ___ engineer.", options:["a","an","the","—"], answerIndex:1},
+        {q:"Preposition: We arrived ___ the airport.", options:["to","at","on","in"], answerIndex:1},
+        {q:"Choose: They have ___ books.", options:["much","many","a lot","few"], answerIndex:1},
+        {q:"Correct order: She usually ___ breakfast at 8.", options:["has","have","having","had"], answerIndex:0},
+        {q:"Meaning: 'borrow' means ___", options:["to give and not return","to take and return","to steal","to buy"], answerIndex:1},
+        {q:"Passive: The cake ___ by my mom.", options:["was baked","baked","is bake","were baked"], answerIndex:0},
+        {q:"Conditional I: If it rains, we ___ at home.", options:["stay","will stay","stayed","would stay"], answerIndex:1},
+        {q:"Comparative: bigger ___", options:["than","then","that","when"], answerIndex:0},
+        {q:"Question: ___ you like tea?", options:["Do","Are","Is","Did"], answerIndex:0},
+        {q:"Vocabulary: 'reliable' means ___", options:["can be trusted","very fast","expensive","boring"], answerIndex:0},
+        {q:"Tense: They ___ TV now.", options:["watch","are watching","watched","were watch"], answerIndex:1}
+      ],
+      'it': [
+        {q:"Kompyuterning markaziy protsessori qisqacha?", options:["GPU","CPU","RAM","ROM"], answerIndex:1},
+        {q:"Brauzer nima?", options:["Matn muharriri","Veb sahifalarni ko'ruvchi dastur","O'yin dvijogi","Operatsion tizim"], answerIndex:1},
+        {q:"HTML ning to'liq nomi?", options:["Hyperlinks and Text Markup Language","HyperText Markup Language","HighText Makeup Language","Hyper Tool Markup Language"], answerIndex:1},
+        {q:"CSS nimaga xizmat qiladi?", options:["Ma'lumotlar bazasi","Sahifa ko'rinishi","Server dasturi","Tarmoq protokoli"], answerIndex:1},
+        {q:"JavaScript qayerda bajariladi?", options:["Faqat serverda","Fqat brauzerda","Brauzer va serverda","Faqat mobil"], answerIndex:2},
+        {q:"0 va 1 lardan iborat tizim?", options:["O'nlik","Sakkizlik","Ikkilik","O'n oltilik"], answerIndex:2},
+        {q:"Klaviaturada nusxa olish yorlig'i?", options:["Ctrl+V","Ctrl+C","Ctrl+X","Ctrl+Z"], answerIndex:1},
+        {q:"'img' tegi nima uchun?", options:["Rasm","Audio","Video","Jadval"], answerIndex:0},
+        {q:"Git nima?", options:["Versiya nazorati","Grafik muharrir","Brauzer","IDE"], answerIndex:0},
+        {q:"URL nimani anglatadi?", options:["Umumiy resurs manzili","Boshqaruv paneli","Server nomi","Fayl turi"], answerIndex:0},
+        {q:"HTTP holat kodi 404?", options:["Muvaffaqiyat","Topilmadi","Yo'l qo'yilmaydi","Server xatosi"], answerIndex:1},
+        {q:"RAM nima?", options:["Doimiy xotira","Tasodifiy kirish xotira","Protsessor","Qattiq disk"], answerIndex:1},
+        {q:"IDE misoli?", options:["VS Code","Chrome","Photoshop","Zoom"], answerIndex:0},
+        {q:"SQL qaysi biri?", options:["Dizayn tili","So'rov tili","Stil tili","Skript tili"], answerIndex:1},
+        {q:"CSS da rang berish xossasi?", options:["font-size","background-color","href","method"], answerIndex:1},
+        {q:"JS da massiv belgisi?", options:["{}","[]","()","<>"] , answerIndex:1},
+        {q:"Ctrl+Z vazifasi?", options:["Bekor qilish","Qaytarish","Kesish","Saqlash"], answerIndex:0},
+        {q:"JPEG nima?", options:["Rasm formati","Audio formati","Video kodek","Arxiv"], answerIndex:0},
+        {q:"Firewall vazifasi?", options:["Grafika yaratish","Himoya va filtr","Ta'lim","Audio tahrir"], answerIndex:1},
+        {q:"'for' sikli nima qiladi?", options:["Shartli tarmoqlanish","Takroriy bajarish","Funktsiya e'lon","Ulanish"], answerIndex:1}
+      ]
+    };
+
+    // ======= QUIZ STATE =======
+    let state = { subject:null, questions:[], index:0, selected:{}, startedAt:null, timer:null, elapsed:0, passPct:60 };
+
+    function pickQuestions(subj, count){
+      const bank = BANK[subj];
+      const pool = shuffle(bank);
+      const n = Math.min(count, pool.length);
+      return pool.slice(0,n).map(item=>{
+        const shuffled = shuffle(item.options);
+        const correctText = item.options[item.answerIndex];
+        const newAnswerIndex = shuffled.indexOf(correctText);
+        return { q: item.q, options: shuffled, answerIndex: newAnswerIndex };
+      })
+    }
+
+    function startTimer(){ state.startedAt = Date.now(); state.elapsed = 0; clearInterval(state.timer); state.timer = setInterval(()=>{ state.elapsed = Math.floor((Date.now() - state.startedAt)/1000); $('#timer').textContent = `⏱ ${fmtTime(state.elapsed)}`; }, 1000); }
+    function stopTimer(){ clearInterval(state.timer); state.timer=null; }
+
+    function renderQuestion(){
+      const {index, questions, selected} = state; const total = questions.length;
+      $('#countPill').textContent = `${index+1}/${total}`;
+      $('#bar').style.width = `${((index)/Math.max(1,total))*100}%`;
+
+      const cur = questions[index];
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `
+        <div class="q">${index+1}. ${cur.q}</div>
+        <div class="options">
+          ${cur.options.map((t,i)=>`<label class="opt"><input type="radio" name="opt" value="${i}" ${selected[index]===i?'checked':''}/> <span>${t}</span></label>`).join('')}
+        </div>`;
+      const qWrap = $('#qWrap'); qWrap.innerHTML = ''; qWrap.appendChild(wrap);
+      qWrap.querySelectorAll('input[name="opt"]').forEach(inp=>{ inp.addEventListener('change', (e)=>{ state.selected[index] = Number(e.target.value); }) })
+      $('#prevBtn').disabled = index===0; $('#nextBtn').disabled = index===total-1;
+    }
+
+    function labelOf(k){ return ({'ona-tili':'Ona tili','matematika':'Matematika','ingliz-tili':'Ingliz tili','it':'IT'})[k] || k; }
+
+    function startQuiz(subj){
+      const acc = getAuth();
+      if(acc && acc.attempts && acc.attempts[subj]){ alert('Bu fan testini qayta ishlash taqiqlangan. Boshqa fan tanlang.'); return; }
+      const count = Number($('#qCount').value), passPct = Number($('#passPct').value);
+      state.subject = subj; state.questions = pickQuestions(subj, count); state.index = 0; state.selected = {}; state.passPct = passPct;
+      $('#quizMeta').textContent = `Fan: ${labelOf(subj)} · Savollar: ${state.questions.length}`;
+      $('#subjectsCard').style.display='none'; $('#quizCard').style.display='block'; $('#resultCard').style.display='none';
+      startTimer(); renderQuestion();
+    }
+
+    function finishQuiz(){
+      stopTimer();
+      const total = state.questions.length; let correct = 0; const review = [];
+      state.questions.forEach((q,idx)=>{ const isOk = state.selected[idx] === q.answerIndex; if(isOk) correct++; review.push({ idx, q: q.q, your: typeof state.selected[idx] === 'number' ? q.options[state.selected[idx]] : '— belgilamagan —', right: q.options[q.answerIndex], ok: isOk }); });
+      const pct = Math.round((correct/Math.max(1,total))*100); const pass = pct >= state.passPct;
+      $('#passIcon').textContent = pass ? '✅' : '❌'; $('#scoreText').textContent = `${correct} / ${total} (${pct}%)`;
+      $('#summary').textContent = pass ? `Tabriklaymiz! Sizning natijangiz ${pct}%. O'qishga kirdingiz!` : `Afsus, natija ${pct}%. Boshqa fan bo'yicha urinib ko'rishingiz mumkin.`;
+
+      // Review render
+      const list = document.createElement('div');
+      review.forEach(item=>{ const el = document.createElement('div'); el.className = `review-item ${item.ok?'correct':'wrong'}`; el.innerHTML = `<div><strong>${item.idx+1}. ${item.q}</strong> ${item.ok?'✅':'❌'}</div><div class="ans"><span class="chip ${item.ok?'good':'bad'}">Sizning javobingiz: ${item.your}</span><span class="chip">To'g'ri javob: ${item.right}</span></div>`; list.appendChild(el); });
+      const wrap = $('#reviewList'); wrap.innerHTML = ''; wrap.appendChild(list);
+
+      // Mark attempt to prevent retry under this account for this subject
+      const acc = getAuth(); if(acc){ acc.attempts = acc.attempts || {}; acc.attempts[state.subject] = { finishedAt: Date.now(), score: pct }; saveAuth(acc); }
+
+      $('#quizCard').style.display='none'; $('#resultCard').style.display='block'; markSubjectLocks();
+    }
+
+    // ======= EVENT BINDINGS =======
+    $$('#subjectsCard .subject').forEach(el=>{ el.addEventListener('click', ()=>{ if(el.classList.contains('locked')){ alert('Bu fan bo\'yicha testni qayta ishlash taqiqlangan. Boshqa fan tanlang.'); return; } startQuiz(el.dataset.subj); }); })
+    $('#nextBtn').addEventListener('click', ()=>{ if(state.index < state.questions.length-1){ state.index++; renderQuestion(); } })
+    $('#prevBtn').addEventListener('click', ()=>{ if(state.index>0){ state.index--; renderQuestion(); } })
+    $('#finishBtn').addEventListener('click', ()=>{ if(Object.keys(state.selected).length < state.questions.length){ if(!confirm('Barcha savollar belgilanmagan. Baribir yakunlaysizmi?')) return; } finishQuiz(); })
+    $('#chooseSubjBtn').addEventListener('click', ()=>{ $('#resultCard').style.display='none'; $('#subjectsCard').style.display='block'; })
+    $('#backToSubjects').addEventListener('click', ()=>{ if(confirm('Testdan chiqishni xohlaysizmi? Joriy urinish saqlanmaydi.')){ stopTimer(); $('#quizCard').style.display='none'; $('#subjectsCard').style.display='block'; } })
+
+    // ======= INIT =======
+    updateAccountUI();
+    requireAuth();
+  </script>
+</body>
+</html>
